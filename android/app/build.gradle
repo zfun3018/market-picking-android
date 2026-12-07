@@ -1,0 +1,52 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.marketflow.picking"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.marketflow.picking"
+        minSdk 23
+        targetSdk 35
+        versionCode 7
+        versionName "0.7"
+    }
+
+    buildFeatures { buildConfig true }
+
+    signingConfigs {
+        published {
+            if (System.getenv("MARKET_KEYSTORE_PATH")) {
+                storeFile file(System.getenv("MARKET_KEYSTORE_PATH"))
+                storePassword System.getenv("MARKET_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("MARKET_KEY_ALIAS")
+                keyPassword System.getenv("MARKET_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.published
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        if (!System.getenv("MARKET_KEYSTORE_PATH")) throw new GradleException("Release requires the private signing environment; see docs/发布与更新.md")
+    }
+}
+
+dependencies {
+    testImplementation "junit:junit:4.13.2"
+    testImplementation "org.json:json:20240303"
+}

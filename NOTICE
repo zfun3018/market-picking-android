@@ -1,0 +1,15 @@
+Market Picking Android
+Copyright (c) 2026 zfun3018. Original project code is provided under the MIT License.
+
+Gradle Wrapper files retain their original copyright notices and are distributed
+under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Gradle: https://gradle.org/
+
+Android Gradle Plugin and Android SDK are build dependencies and are not vendored
+in this source repository. Their respective licenses apply.
+
+JUnit 4.13.2 (Eclipse Public License 1.0) and org.json:json:20240303
+(public domain; verify upstream distribution notices) are test dependencies only.
+They are not included in the shipped application runtime.
+
+GitHub Actions used by the workflows have their own upstream licenses.

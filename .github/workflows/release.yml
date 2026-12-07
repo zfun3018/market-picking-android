@@ -1,0 +1,57 @@
+name: Publish signed Android release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Require tag matching app version and private signing key
+        env:
+          SIGNING_KEY: ${{ secrets.MARKET_KEYSTORE_BASE64 }}
+        run: |
+          test "$GITHUB_REF_TYPE" = tag || { echo 'Run releases on a version tag, not a branch.'; exit 1; }
+          python3 scripts/check-release-version.py "$GITHUB_REF_NAME"
+          test -n "$SIGNING_KEY" || { echo 'Missing private signing key. See docs/发布与更新.md'; exit 1; }
+          printf '%s' "$SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/market-signing.keystore"
+          chmod 600 "$RUNNER_TEMP/market-signing.keystore"
+      - name: Verify and build signed release
+        working-directory: android
+        env:
+          MARKET_KEYSTORE_PATH: ${{ runner.temp }}/market-signing.keystore
+          MARKET_KEYSTORE_PASSWORD: ${{ secrets.MARKET_KEYSTORE_PASSWORD }}
+          MARKET_KEY_ALIAS: ${{ secrets.MARKET_KEY_ALIAS }}
+          MARKET_KEY_PASSWORD: ${{ secrets.MARKET_KEY_PASSWORD }}
+        run: bash ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease --console=plain
+      - name: Prepare public artifacts
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/MarketPicking.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/MarketPicking.apk
+          cp docs/飞书配置教程.md dist/Feishu-Setup.md
+          cp docs/发布与更新.md dist/Release-Guide.md
+          (cd dist && sha256sum MarketPicking.apk Feishu-Setup.md Release-Guide.md > SHA256SUMS.txt)
+      - name: Publish stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "档口跑单 $GITHUB_REF_NAME" --notes-file docs/RELEASE_NOTES.md --draft
+          gh release upload "$GITHUB_REF_NAME" dist/MarketPicking.apk dist/Feishu-Setup.md dist/Release-Guide.md dist/SHA256SUMS.txt
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest
+      - name: Remove temporary private signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/market-signing.keystore"

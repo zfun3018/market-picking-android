@@ -1,0 +1,12 @@
+/.env
+/gateway/tables.local.json
+/gateway/.env
+/gateway/data/
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+/.private/
+/dist/
+__pycache__/

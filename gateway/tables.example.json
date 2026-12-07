@@ -1,0 +1,15 @@
+{
+  "table": {
+    "appToken": "YourBitableAppToken",
+    "tableId": "tblYourTableId",
+    "viewId": "vewYourViewId",
+    "fields": {
+      "stall": "档口号",
+      "product": "商品信息",
+      "quantity": "数量",
+      "price": "单价",
+      "kind": "拿/退"
+    }
+  },
+  "journalPath": "./gateway/data/returns.json"
+}
