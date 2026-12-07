@@ -36,4 +36,12 @@ public class ReleaseClientTest {
         for(String version:new String[]{"main","v0.8-beta","v0.8/../../payload","0.9999999999"})try{ReleaseClient.parse(release(version),"0.7");fail();}catch(IllegalArgumentException expected){}
         assertTrue(ReleaseClient.parse(release("v0.8").put("body",new String(new char[5000]).replace('\0','x')),"0.7").getString("notes").length()<=4001);
     }
+    @Test public void interruptedReadRetriesOnceAndCanRecover() throws Exception {
+        final int[] calls={0};ReleaseClient client=new ReleaseClient(()->{if(calls[0]++==0)throw new IOException("unexpected end of stream");return release("v0.7.1");});
+        assertTrue(client.check("0.7").getBoolean("newer"));assertEquals(2,calls[0]);
+    }
+    @Test public void repeatedConnectionFailureShowsChineseRecoveryAndHidesInternalError() throws Exception {
+        final int[] calls={0};ReleaseClient client=new ReleaseClient(()->{calls[0]++;throw new IOException("unexpected end of stream internal-address");});
+        try{client.check("0.7");fail();}catch(IOException e){assertTrue(e.getMessage().contains("检查手机网络"));assertTrue(e.getMessage().contains("发布页"));assertFalse(e.getMessage().contains("internal-address"));}assertEquals(2,calls[0]);
+    }
 }
